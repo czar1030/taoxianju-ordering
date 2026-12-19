@@ -5,6 +5,8 @@ const STORAGE_KEYS = {
   menuVersion: 'taoxianju_menu_version_v3'
 };
 
+const API_BASE = window.location.protocol === 'file:' ? '' : '/api';
+
 const DEFAULT_MENU = [
   { id: 'main-noodle', name: '鱼籽炸酱面', category: '主食', price: 22, description: '鱼籽酱香，面条爽滑', image: 'fish', soldOut: false },
   { id: 'main-hotdry', name: '热干面', category: '主食', price: 5, description: '芝麻酱香，面条劲道', image: 'hotdry-baidu', soldOut: false },
@@ -60,7 +62,8 @@ const state = {
     owner: sessionStorage.getItem('taoxianju_auth_owner') === '1'
   },
   pendingView: null,
-  authRole: null
+  authRole: null,
+  backendReady: false
 };
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -77,6 +80,52 @@ function readStorage(key, fallback) {
 
 function writeStorage(key, value) {
   localStorage.setItem(key, JSON.stringify(value));
+}
+
+async function apiRequest(path, options = {}) {
+  if (!API_BASE) throw new Error('静态文件模式没有后端');
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
+  });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  return response.json();
+}
+
+async function hydrateFromServer() {
+  try {
+    const snapshot = await apiRequest('/state');
+    if (!Array.isArray(snapshot.menu) || !Array.isArray(snapshot.orders)) throw new Error('Invalid snapshot');
+    state.menu = snapshot.menu;
+    state.orders = snapshot.orders;
+    state.backendReady = true;
+    writeStorage(STORAGE_KEYS.menu, state.menu);
+    writeStorage(STORAGE_KEYS.orders, state.orders);
+    if (state.lastCustomerOrderId && !state.orders.some((order) => order.id === state.lastCustomerOrderId)) {
+      state.lastCustomerOrderId = '';
+      localStorage.removeItem(STORAGE_KEYS.lastCustomerOrder);
+    }
+    renderCustomer();
+    renderKitchen();
+    renderOwner();
+  } catch (error) {
+    state.backendReady = false;
+  }
+}
+
+function syncMenuToServer(dish) {
+  if (!state.backendReady) return;
+  apiRequest('/menu', { method: 'POST', body: JSON.stringify(dish) }).catch(() => showToast('网络暂不可用，已保存在本机'));
+}
+
+function syncOrderToServer(order) {
+  if (!state.backendReady) return;
+  apiRequest(`/orders/${encodeURIComponent(order.id)}`, { method: 'POST', body: JSON.stringify(order) }).catch(() => showToast('网络暂不可用，订单已保存在本机'));
+}
+
+function syncOrderStatusToServer(order) {
+  if (!state.backendReady) return;
+  apiRequest(`/orders/${encodeURIComponent(order.id)}`, { method: 'PATCH', body: JSON.stringify({ status: order.status }) }).catch(() => showToast('网络暂不可用，状态已保存在本机'));
 }
 
 function money(value) {
@@ -97,6 +146,20 @@ function showToast(message) {
   toast.classList.add('is-visible');
   clearTimeout(showToast.timer);
   showToast.timer = setTimeout(() => toast.classList.remove('is-visible'), 2600);
+}
+
+function applyTheme(theme) {
+  const nextTheme = theme === 'dark' ? 'dark' : 'light';
+  document.body.dataset.theme = nextTheme;
+  localStorage.setItem('taoxianju_theme', nextTheme);
+  const toggle = $('#themeToggle');
+  if (toggle) {
+    toggle.setAttribute('aria-label', nextTheme === 'dark' ? '切换到浅色主题' : '切换到深色主题');
+    toggle.title = nextTheme === 'dark' ? '切换到浅色主题' : '切换到深色主题';
+    $('#themeToggleIcon').textContent = nextTheme === 'dark' ? '☀' : '☾';
+  }
+  const themeColor = document.querySelector('meta[name="theme-color"]');
+  if (themeColor) themeColor.content = nextTheme === 'dark' ? '#101814' : '#236147';
 }
 
 const AUTH_CONFIG = {
@@ -261,6 +324,7 @@ function submitOrder() {
   };
   state.orders = [order, ...state.orders];
   writeStorage(STORAGE_KEYS.orders, state.orders);
+  syncOrderToServer(order);
   state.lastCustomerOrderId = order.id;
   localStorage.setItem(STORAGE_KEYS.lastCustomerOrder, order.id);
   state.cart = {};
@@ -321,6 +385,7 @@ function saveDish(event) {
   if (!dish.name || Number.isNaN(dish.price)) return;
   state.menu = previous ? state.menu.map((item) => item.id === id ? dish : item) : [...state.menu, dish];
   writeStorage(STORAGE_KEYS.menu, state.menu);
+  syncMenuToServer(dish);
   closeModal('dishModal');
   renderOwner();
   renderCustomer();
@@ -383,6 +448,7 @@ document.addEventListener('click', (event) => {
     if (!order) return;
     order.status = orderAction.dataset.orderAction === 'start' ? '制作中' : '已完成';
     writeStorage(STORAGE_KEYS.orders, state.orders);
+    syncOrderStatusToServer(order);
     renderKitchen();
     return showToast(order.status === '制作中' ? '已开始制作' : '订单已完成');
   }
@@ -395,6 +461,7 @@ document.addEventListener('click', (event) => {
     if (!dish) return;
     dish.soldOut = !dish.soldOut;
     writeStorage(STORAGE_KEYS.menu, state.menu);
+    syncMenuToServer(dish);
     renderOwner();
     renderCustomer();
     return showToast(dish.soldOut ? `${dish.name} 已标记售罄` : `${dish.name} 已恢复售卖`);
@@ -403,6 +470,7 @@ document.addEventListener('click', (event) => {
 
 $('#dishForm').addEventListener('submit', saveDish);
 $('#authForm').addEventListener('submit', submitAuth);
+$('#themeToggle').addEventListener('click', () => applyTheme(document.body.dataset.theme === 'dark' ? 'light' : 'dark'));
 $('#tableNumber').addEventListener('input', renderCustomer);
 $('#menuSearch').addEventListener('input', (event) => {
   state.searchTerm = event.target.value;
@@ -425,3 +493,5 @@ renderCustomer();
 renderKitchen();
 renderOwner();
 updateKitchenCount();
+applyTheme(localStorage.getItem('taoxianju_theme') || 'light');
+hydrateFromServer();

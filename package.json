@@ -1,0 +1,16 @@
+{
+  "name": "taoxianju-ordering",
+  "version": "1.0.0",
+  "description": "陶仙居鱼籽炸酱面扫码点单网站",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --check app.js && node --check server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "better-sqlite3": "^11.10.0"
+  }
+}
