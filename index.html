@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#236147" />
+  <title>陶仙居鱼籽炸酱面 · 扫码点单</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand-lockup">
+        <div class="brand-mark" aria-hidden="true">陶</div>
+        <div>
+          <div class="brand-name">陶仙居鱼籽炸酱面</div>
+          <div class="brand-subtitle">扫码点单 · 现场制作</div>
+        </div>
+      </div>
+      <div class="header-status"><span class="status-dot"></span>营业中</div>
+    </header>
+
+    <nav class="workspace-nav" aria-label="工作台切换">
+      <button class="workspace-tab is-active" data-view="customer">顾客点单</button>
+      <button class="workspace-tab" data-view="kitchen">后厨收单 <span class="nav-count" id="navKitchenCount">0</span></button>
+      <button class="workspace-tab" data-view="owner">店主后台</button>
+    </nav>
+
+    <main>
+      <section class="view is-active" id="view-customer" aria-label="顾客点单页">
+        <div class="customer-wrap">
+          <div class="welcome-band">
+            <div>
+              <span class="eyebrow">今日菜单</span>
+              <h1>想吃哪一碗？</h1>
+              <p>大字菜单，点一下就能加入订单。</p>
+              <div class="welcome-meta"><span>现点现做</span><span>堂食 · 打包</span><span>约 10 分钟</span></div>
+            </div>
+            <button class="recommend-button" id="recommendButton" type="button" aria-label="听推荐">
+              <span class="speaker-icon" aria-hidden="true">◖</span>
+              <span>听推荐</span>
+            </button>
+          </div>
+
+          <div class="recommend-tip" id="recommendTip" hidden>
+            <div class="recommend-tip-star" id="recommendStar" role="button" tabindex="0" aria-label="查看推荐原因">★</div>
+            <div>
+              <strong>推荐已打开</strong>
+              <p>点左上角的五角星，听一条简单的推荐理由。</p>
+            </div>
+            <button class="tip-close" id="recommendClose" type="button" aria-label="关闭推荐提示">×</button>
+          </div>
+
+          <div class="order-mode" role="group" aria-label="用餐方式">
+            <button type="button" class="mode-option is-active" data-mode="堂食">堂食</button>
+            <button type="button" class="mode-option" data-mode="打包">打包</button>
+            <div class="table-field" id="tableField">
+              <label for="tableNumber">桌号</label>
+              <input id="tableNumber" inputmode="numeric" value="08" maxlength="3" aria-label="桌号" />
+            </div>
+          </div>
+
+          <button class="my-order-button" id="myOrderButton" type="button" hidden aria-label="打开我的订单">
+            <span class="my-order-icon" aria-hidden="true">票</span>
+            <span class="my-order-copy"><strong>我的订单</strong><small id="customerOrderMeta">暂无订单</small></span>
+            <span class="my-order-status"><strong id="customerOrderId">T0000</strong><small id="customerOrderStatus">已送到后厨</small></span>
+            <span class="my-order-arrow" aria-hidden="true">→</span>
+          </button>
+
+          <div class="menu-section-head">
+            <div>
+              <span class="eyebrow">现场菜单</span>
+              <h2>点你想吃的</h2>
+            </div>
+            <span class="menu-note" id="menuNote">共 0 道菜</span>
+          </div>
+
+          <div class="menu-toolbar">
+            <label class="menu-search" for="menuSearch"><span aria-hidden="true">⌕</span><input id="menuSearch" type="search" placeholder="搜菜名，例如：牛肉面" autocomplete="off" /><button id="clearMenuSearch" type="button" aria-label="清空搜索">×</button></label>
+            <span class="menu-toolbar-hint">看中哪道，点“加入”</span>
+          </div>
+
+          <div class="category-tabs" id="categoryTabs" role="tablist" aria-label="菜单分类"></div>
+          <div class="menu-grid" id="menuGrid"></div>
+        </div>
+
+        <div class="cart-bar" id="cartBar" hidden>
+          <div>
+            <div class="cart-summary"><span id="cartCount">0</span> 份 · <strong>¥<span id="cartTotal">0.00</span></strong></div>
+            <div class="cart-hint" id="cartHint">还没有选择菜品</div>
+          </div>
+          <button class="primary-button cart-open" id="openCartButton" type="button">查看订单 <span aria-hidden="true">→</span></button>
+        </div>
+      </section>
+
+      <section class="view" id="view-kitchen" aria-label="后厨收单页">
+        <div class="workspace-wrap">
+          <div class="page-heading">
+            <div>
+              <span class="eyebrow">后厨工作台</span>
+              <h1>收到的订单</h1>
+              <p>新订单会排在最上面，点按钮更新制作状态。</p>
+            </div>
+            <div class="heading-actions"><button class="outline-button" id="kitchenRefresh" type="button"><span aria-hidden="true">↻</span> 刷新</button><button class="icon-button logout-icon" data-logout="kitchen" type="button" aria-label="退出后厨登录" title="退出登录">×</button></div>
+          </div>
+          <div class="metric-grid" id="kitchenMetrics"></div>
+          <div class="filter-row" id="kitchenFilters" role="group" aria-label="订单筛选">
+            <button type="button" class="filter-chip is-active" data-filter="all">全部</button>
+            <button type="button" class="filter-chip" data-filter="待制作">待制作</button>
+            <button type="button" class="filter-chip" data-filter="制作中">制作中</button>
+            <button type="button" class="filter-chip" data-filter="已完成">已完成</button>
+          </div>
+          <div class="order-list" id="orderList"></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-owner" aria-label="店主后台">
+        <div class="workspace-wrap">
+          <div class="page-heading">
+            <div>
+              <span class="eyebrow">店主后台</span>
+              <h1>菜单管理</h1>
+              <p>改价、上下架、标记售罄，顾客页会立即同步。</p>
+            </div>
+            <div class="heading-actions"><button class="primary-button" id="addDishButton" type="button"><span aria-hidden="true">＋</span> 新增菜品</button><button class="icon-button logout-icon" data-logout="owner" type="button" aria-label="退出店主登录" title="退出登录">×</button></div>
+          </div>
+          <div class="owner-callout">
+            <span class="callout-icon" aria-hidden="true">✓</span>
+            <div><strong>营业提示</strong><p>售罄菜品会自动置灰，顾客无法加入订单。</p></div>
+          </div>
+          <div class="qr-entry-panel">
+            <div class="qr-entry-copy">
+              <span class="eyebrow">扫码入口</span>
+              <h2>顾客手机点单</h2>
+              <p>让顾客连接店内 Wi-Fi，扫描右侧二维码即可打开点单页。</p>
+              <div class="qr-url">http://192.168.1.125:4173/</div>
+              <small>当前二维码适用于本机所在的 192.168.1.x 局域网。</small>
+            </div>
+            <img class="qr-entry-image" src="assets/order-entry-qr.png" alt="扫码进入陶仙居鱼籽炸酱面点单页" />
+          </div>
+          <div class="owner-toolbar">
+            <span id="ownerDishCount">0 道菜</span>
+            <span class="sync-label"><span class="status-dot"></span>已同步到顾客页</span>
+          </div>
+          <div class="owner-table" id="ownerTable"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="cartModal" hidden>
+    <div class="modal checkout-modal" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle">
+      <div class="modal-head">
+        <div><span class="eyebrow">确认订单</span><h2 id="checkoutTitle">下单前看一眼</h2></div>
+        <button class="icon-button" type="button" data-close-modal="cartModal" aria-label="关闭">×</button>
+      </div>
+      <div class="checkout-list" id="checkoutList"></div>
+      <div class="checkout-extra">
+        <div class="checkout-mode-line"><span>用餐方式</span><strong id="checkoutMode">堂食 · 08 桌</strong></div>
+        <label class="note-field" for="orderNote"><span>备注（可不填）</span><input id="orderNote" placeholder="例如：少辣、不加香菜" maxlength="40" /></label>
+      </div>
+      <div class="checkout-total"><span>应付合计</span><strong>¥<span id="checkoutTotal">0.00</span></strong></div>
+      <button class="primary-button full-button" id="submitOrderButton" type="button">确认下单并通知后厨 <span aria-hidden="true">→</span></button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="orderStatusModal" hidden>
+    <div class="modal order-status-modal" role="dialog" aria-modal="true" aria-labelledby="orderStatusTitle">
+      <div class="modal-head">
+        <div><span class="eyebrow">订单详情</span><h2 id="orderStatusTitle">我的订单</h2></div>
+        <button class="icon-button" type="button" data-close-modal="orderStatusModal" aria-label="关闭订单详情">×</button>
+      </div>
+      <div class="order-status-banner"><strong id="orderStatusModalId">T0000</strong><span id="orderStatusModalState">已送到后厨</span></div>
+      <div class="order-detail-meta" id="orderStatusModalMeta">堂食 · 08 桌</div>
+      <div class="order-detail-list" id="orderStatusModalItems"></div>
+      <div class="order-detail-total"><span>订单合计</span><strong>¥<span id="orderStatusModalTotal">0.00</span></strong></div>
+      <button class="outline-button full-button" type="button" data-close-modal="orderStatusModal">返回菜单</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="recommendModal" hidden>
+    <div class="modal reason-modal" role="dialog" aria-modal="true" aria-labelledby="reasonTitle">
+      <button class="icon-button modal-corner-close" type="button" data-close-modal="recommendModal" aria-label="关闭">×</button>
+      <div class="reason-star" aria-hidden="true">★</div>
+      <span class="eyebrow">听推荐</span>
+      <h2 id="reasonTitle">推荐理由</h2>
+      <p id="reasonText">鱼籽炸酱面酱香和面香搭在一起，口味清楚，第一次来可以先试这一碗。</p>
+      <button class="primary-button full-button" id="speakReasonButton" type="button"><span aria-hidden="true">◖</span> 再听一遍</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="dishModal" hidden>
+    <div class="modal dish-modal" role="dialog" aria-modal="true" aria-labelledby="dishModalTitle">
+      <div class="modal-head">
+        <div><span class="eyebrow">菜单编辑</span><h2 id="dishModalTitle">新增菜品</h2></div>
+        <button class="icon-button" type="button" data-close-modal="dishModal" aria-label="关闭">×</button>
+      </div>
+      <form id="dishForm">
+        <input type="hidden" id="dishId" />
+        <label class="form-field">菜品名称<input id="dishName" required maxlength="24" placeholder="例如：鱼籽炸酱面" /></label>
+        <label class="form-field">一句话介绍<input id="dishDescription" maxlength="48" placeholder="例如：鱼籽酱香，面条爽滑" /></label>
+        <div class="form-grid">
+          <label class="form-field">分类<select id="dishCategory"><option>主食</option><option>小吃</option><option>饮品</option></select></label>
+          <label class="form-field">价格（元）<input id="dishPrice" type="number" min="0" step="0.5" required /></label>
+        </div>
+        <label class="switch-row"><span><strong>售罄</strong><small>打开后顾客页不能下单</small></span><input id="dishSoldOut" type="checkbox" /><span class="switch-ui"></span></label>
+        <button class="primary-button full-button" type="submit">保存并同步</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="authModal" hidden>
+    <div class="modal auth-modal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+      <button class="icon-button modal-corner-close" type="button" data-close-modal="authModal" aria-label="返回顾客点单">×</button>
+      <div class="auth-lock" aria-hidden="true">锁</div>
+      <span class="eyebrow">身份认证</span>
+      <h2 id="authTitle">后台登录</h2>
+      <p id="authDescription">请输入账号和密码</p>
+      <form id="authForm">
+        <label class="form-field">账号<input id="authAccount" autocomplete="username" required placeholder="请输入账号" /></label>
+        <label class="form-field">密码<input id="authPassword" type="password" autocomplete="current-password" required placeholder="请输入密码" /></label>
+        <p class="auth-error" id="authError" hidden>账号或密码不正确，请重新输入。</p>
+        <p class="auth-demo-hint" id="authDemoHint"></p>
+        <button class="primary-button full-button" type="submit">登录并进入</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
